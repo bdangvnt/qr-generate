@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gala Dinner ITC 21 - Thiệp mời</title>
+    <!-- Anh khung, anh don vi va font nhung base64 (sinh boi scripts/build_itc21_assets.py)
+         de tai thiep duoc ca khi mo file truc tiep (file://) lan khi chay tren hosting. -->
+    <script src="assets.js"></script>
+    <style>
+        :root {
+            --gold: #f6d58a;
+            --gold-deep: #d9a441;
+            --brown: #702c07;
+            --teal: #0b5f63;
+            --teal-deep: #073f44;
+            --cream: #fbf1da;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: var(--teal-deep);
+            background: #8fdcdc url('background.jpg') center / cover no-repeat fixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        .layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        /* ---------- Thiệp (preview) ---------- */
+        .card-wrap {
+            flex: 0 0 auto;
+            height: min(88vh, 960px);
+            aspect-ratio: 1080 / 1920;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 18px 50px rgba(7, 63, 68, .45), 0 0 0 3px rgba(246, 213, 138, .85);
+            background: var(--teal-deep);
+            position: relative;
+        }
+
+        #card {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: default;
+        }
+        #card.can-drag { cursor: grab; }
+        #card.dragging { cursor: grabbing; }
+
+        .drag-hint {
+            position: absolute;
+            left: 50%;
+            top: 30%;
+            transform: translate(-50%, -50%);
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(7, 63, 68, .7);
+            color: #fff;
+            font-size: 13px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .3s;
+            white-space: nowrap;
+        }
+        .drag-hint.show { opacity: 1; }
+
+        /* ---------- Form ---------- */
+        .panel {
+            flex: 0 1 400px;
+            background: rgba(255, 250, 238, .92);
+            border: 2px solid var(--gold);
+            border-radius: 20px;
+            padding: 28px 26px 24px;
+            box-shadow: 0 12px 36px rgba(7, 63, 68, .25);
+            backdrop-filter: blur(6px);
+        }
+
+        .panel h1 {
+            margin: 0 0 4px;
+            font-family: 'UTM Alexander', Georgia, serif;
+            font-weight: normal;
+            font-size: 34px;
+            line-height: 1.15;
+            color: var(--brown);
+            text-align: center;
+        }
+        .panel .sub {
+            margin: 0 0 22px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--teal);
+        }
+
+        .field { margin-bottom: 16px; }
+        .field label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .6px;
+            text-transform: uppercase;
+            color: var(--teal);
+        }
+
+        .field input[type="text"],
+        .field select {
+            width: 100%;
+            height: 46px;
+            padding: 0 16px;
+            border: 2px solid #e6cf9a;
+            border-radius: 12px;
+            background: #fff;
+            font-size: 16px;
+            color: var(--brown);
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .field select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 40px;
+            background-image: linear-gradient(45deg, transparent 50%, var(--brown) 50%),
+                              linear-gradient(135deg, var(--brown) 50%, transparent 50%);
+            background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+            background-size: 6px 6px;
+            background-repeat: no-repeat;
+            cursor: pointer;
+        }
+        .field input[type="text"]:focus,
+        .field select:focus {
+            border-color: var(--gold-deep);
+            box-shadow: 0 0 0 3px rgba(217, 164, 65, .25);
+        }
+
+        .field .upload-btn {
+            margin: 0;
+            letter-spacing: normal;
+            text-transform: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 46px;
+            border: 2px dashed var(--gold-deep);
+            border-radius: 12px;
+            background: #fffaf0;
+            color: var(--brown);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        .upload-btn:hover { background: #fff2d6; }
+
+        .zoom-row {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--teal);
+        }
+        .zoom-row.show { display: flex; }
+        .zoom-row input { flex: 1; accent-color: var(--gold-deep); }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+        }
+        .btn {
+            flex: 1;
+            height: 48px;
+            border: none;
+            border-radius: 999px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: filter .2s, transform .1s;
+        }
+        .btn:active { transform: scale(.98); }
+        .btn:disabled { filter: grayscale(.6) opacity(.6); cursor: wait; }
+        .btn-reset {
+            flex: 0 0 34%;
+            background: #e8eeee;
+            color: var(--teal-deep);
+        }
+        .btn-download {
+            background: linear-gradient(180deg, #ffe7a6 0%, #f2c15c 55%, #d9a441 100%);
+            color: var(--brown);
+            box-shadow: 0 4px 14px rgba(217, 164, 65, .45), inset 0 1px 0 rgba(255, 255, 255, .7);
+        }
+        .btn-download:hover { filter: brightness(1.05); }
+
+        .note {
+            margin: 14px 0 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #5c7a7c;
+            text-align: center;
+        }
+
+        @media (max-width: 860px) {
+            body { padding: 16px 12px 28px; align-items: flex-start; }
+            .layout { flex-direction: column; gap: 20px; }
+            .card-wrap {
+                height: auto;
+                width: min(100%, 440px);
+            }
+            .panel {
+                flex: none;
+                width: min(100%, 440px);
+                padding: 22px 18px 20px;
+            }
+            .panel h1 { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="card-wrap">
+            <canvas id="card" width="1080" height="1920" aria-label="Xem trước thiệp mời"></canvas>
+            <div class="drag-hint" id="dragHint">Kéo để chỉnh vị trí ảnh</div>
+        </div>
+
+        <form class="panel" id="inviteForm" autocomplete="off">
+            <h1>Gala Dinner ITC 21</h1>
+            <p class="sub">Tạo thiệp xác nhận tham gia của bạn</p>
+
+            <div class="field">
+                <label for="fullname">Họ và tên</label>
+                <input type="text" id="fullname" maxlength="40" placeholder="Nhập họ và tên">
+            </div>
+
+            <div class="field">
+                <label for="department">Đơn vị</label>
+                <select id="department">
+                    <option value="">-- Chọn đơn vị --</option>
+                    <option value="bld-cty">Ban Lãnh đạo Công ty</option>
+                    <option value="phong-hop-tac-va-phat-trien-kinh-doanh">Phòng Hợp tác và Phát triển Kinh doanh</option>
+                    <option value="phong-tai-chinh-ke-hoach">Phòng Tài chính Kế hoạch</option>
+                    <option value="phong-to-chuc-hanh-chinh">Phòng Tổ chức - Hành chính</option>
+                    <option value="trung-tam-cong-nghe-va-du-lieu-so">Trung tâm Công nghệ và Dữ liệu số</option>
+                    <option value="trung-tam-game-studio-1">Trung tâm Game Studio 1</option>
+                    <option value="trung-tam-game-studio-2">Trung tâm Game Studio 2</option>
+                    <option value="trung-tam-ky-thuat-dieu-hanh">Trung tâm Kỹ thuật Điều hành</option>
+                    <option value="trung-tam-san-xuat-game">Trung tâm Sản xuất Game</option>
+                    <option value="trung-tam-vtc-audition">Trung tâm VTC Audition</option>
+                    <option value="van-phong-hcm">Văn phòng TP.Hồ Chí Minh</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Ảnh đại diện</label>
+                <label class="upload-btn" for="avatar" id="uploadLabel">📷 Chọn ảnh</label>
+                <input type="file" id="avatar" accept="image/png, image/jpeg, image/jpg, image/bmp, image/webp" hidden>
+                <div class="zoom-row" id="zoomRow">
+                    <span>Thu phóng</span>
+                    <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="button" class="btn btn-reset" id="resetBtn">Làm lại</button>
+                <button type="submit" class="btn btn-download" id="downloadBtn">Tải thiệp</button>
+            </div>
+            <p class="note">Kéo ảnh trong khung tròn để căn chỉnh vị trí.<br>Thiệp tải về có kích thước 1080 × 1920.</p>
+        </form>
+    </div>
+
+    <script>
+        // ---- Toạ độ theo thiết kế frame.png (1080 x 1920) ----
+        const W = 1080, H = 1920;
+        const AVATAR = { cx: 540, cy: 489, r: 324 };   // lỗ tròn trong khung (đo từ alpha)
+        const NAME = { cx: 540, cy: 872, maxW: 560, size: 58, color: '#702c07' };
+        const DEPT = { cx: 540, cy: 922, w: 520 };        // ảnh đơn vị gốc 569 x 34
+        const FONT = "'UTM Alexander'";
+
+        const canvas = document.getElementById('card');
+        const ctx = canvas.getContext('2d');
+        const form = document.getElementById('inviteForm');
+        const nameInput = document.getElementById('fullname');
+        const deptSelect = document.getElementById('department');
+        const avatarInput = document.getElementById('avatar');
+        const zoomInput = document.getElementById('zoom');
+        const zoomRow = document.getElementById('zoomRow');
+        const uploadLabel = document.getElementById('uploadLabel');
+        const dragHint = document.getElementById('dragHint');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        const frameImg = new Image();
+        const deptCache = {};
+        let deptImg = null;
+        let avatar = null;               // HTMLImageElement
+        let view = { zoom: 1, ox: 0, oy: 0 }; // offset tính theo px canvas
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        // Uu tien du lieu nhung trong assets.js; thieu thi dung file ben canh (chi chay qua http)
+        function asset(kind, key, fallback) {
+            const A = window.ITC21_ASSETS;
+            const v = A && (key ? A[kind] && A[kind][key] : A[kind]);
+            return v || fallback;
+        }
+
+        function readAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(r.result);
+                r.onerror = reject;
+                r.readAsDataURL(file);
+            });
+        }
+
+        // ---- Vẽ ----
+        function avatarRect() {
+            const d = AVATAR.r * 2;
+            const base = Math.max(d / avatar.width, d / avatar.height);
+            const s = base * view.zoom;
+            const w = avatar.width * s, h = avatar.height * s;
+            // Giới hạn để ảnh luôn phủ kín lỗ tròn
+            const maxX = (w - d) / 2, maxY = (h - d) / 2;
+            view.ox = Math.max(-maxX, Math.min(maxX, view.ox));
+            view.oy = Math.max(-maxY, Math.min(maxY, view.oy));
+            return { x: AVATAR.cx - w / 2 + view.ox, y: AVATAR.cy - h / 2 + view.oy, w, h };
+        }
+
+        function fitText(text) {
+            let size = NAME.size;
+            ctx.font = `${size}px ${FONT}`;
+            while (ctx.measureText(text).width > NAME.maxW && size > 24) {
+                size -= 1;
+                ctx.font = `${size}px ${FONT}`;
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, W, H);
+
+            if (avatar) {
+                const r = avatarRect();
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(AVATAR.cx, AVATAR.cy, AVATAR.r + 6, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(avatar, r.x, r.y, r.w, r.h);
+                ctx.restore();
+            }
+
+            if (frameImg.complete && frameImg.naturalWidth) {
+                ctx.drawImage(frameImg, 0, 0, W, H);
+            }
+
+            const name = nameInput.value.trim() || 'Họ và tên';
+            ctx.save();
+            fitText(name);
+            ctx.fillStyle = NAME.color;
+            ctx.globalAlpha = nameInput.value.trim() ? 1 : 0.45;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name, NAME.cx, NAME.cy);
+            ctx.restore();
+
+            if (deptImg) {
+                const h = DEPT.w * deptImg.height / deptImg.width;
+                ctx.drawImage(deptImg, DEPT.cx - DEPT.w / 2, DEPT.cy - h / 2, DEPT.w, h);
+            }
+        }
+
+        // ---- Sự kiện form ----
+        nameInput.addEventListener('input', render);
+
+        deptSelect.addEventListener('change', async () => {
+            const key = deptSelect.value;
+            if (!key) { deptImg = null; render(); return; }
+            if (!deptCache[key]) deptCache[key] = await loadImage(asset('depts', key, `${key}.png`));
+            if (deptSelect.value === key) { deptImg = deptCache[key]; render(); }
+        });
+
+        avatarInput.addEventListener('change', () => {
+            const file = avatarInput.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                alert('Vui lòng chọn file ảnh (PNG, JPG, BMP, WEBP).');
+                avatarInput.value = '';
+                return;
+            }
+            // Doc thanh data URL (khong dung blob URL) de canvas khong bi "ban" khi chay file://
+            readAsDataURL(file).then(loadImage).then(img => {
+                avatar = img;
+                view = { zoom: 1, ox: 0, oy: 0 };
+                zoomInput.value = 1;
+                zoomRow.classList.add('show');
+                canvas.classList.add('can-drag');
+                uploadLabel.textContent = '📷 Đổi ảnh khác';
+                dragHint.classList.add('show');
+                setTimeout(() => dragHint.classList.remove('show'), 2200);
+                render();
+            }).catch(() => alert('Không đọc được ảnh này, vui lòng chọn ảnh khác.'));
+        });
+
+        zoomInput.addEventListener('input', () => {
+            view.zoom = parseFloat(zoomInput.value);
+            render();
+        });
+
+        // ---- Kéo ảnh trong khung tròn ----
+        let drag = null;
+        function toCanvas(e) {
+            const b = canvas.getBoundingClientRect();
+            return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height };
+        }
+        canvas.addEventListener('pointerdown', e => {
+            if (!avatar) return;
+            const p = toCanvas(e);
+            if (Math.hypot(p.x - AVATAR.cx, p.y - AVATAR.cy) > AVATAR.r) return;
+            drag = { x: p.x, y: p.y, ox: view.ox, oy: view.oy };
+            canvas.setPointerCapture(e.pointerId);
+            canvas.classList.add('dragging');
+        });
+        canvas.addEventListener('pointermove', e => {
+            if (!drag) return;
+            const p = toCanvas(e);
+            view.ox = drag.ox + (p.x - drag.x);
+            view.oy = drag.oy + (p.y - drag.y);
+            render();
+        });
+        function endDrag() { drag = null; canvas.classList.remove('dragging'); }
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+        canvas.addEventListener('wheel', e => {
+            if (!avatar) return;
+            e.preventDefault();
+            const z = Math.min(3, Math.max(1, view.zoom - e.deltaY * 0.002));
+            view.zoom = z;
+            zoomInput.value = z;
+            render();
+        }, { passive: false });
+
+        // ---- Làm lại / Tải về ----
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            form.reset();
+            avatarInput.value = '';
+            avatar = null;
+            deptImg = null;
+            view = { zoom: 1, ox: 0, oy: 0 };
+            zoomRow.classList.remove('show');
+            canvas.classList.remove('can-drag');
+            uploadLabel.textContent = '📷 Chọn ảnh';
+            render();
+        });
+
+        function slugify(s) {
+            return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+                .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+        }
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            if (!nameInput.value.trim()) { alert('Vui lòng nhập họ và tên.'); nameInput.focus(); return; }
+            if (!deptSelect.value) { alert('Vui lòng chọn đơn vị.'); deptSelect.focus(); return; }
+            if (!avatar) { alert('Vui lòng chọn ảnh đại diện.'); return; }
+
+            render();
+            downloadBtn.disabled = true;
+            try {
+                canvas.toBlob(blob => {
+                    downloadBtn.disabled = false;
+                    if (!blob) { alert('Không tạo được ảnh, vui lòng thử lại.'); return; }
+                    const link = document.createElement('a');
+                    link.download = `thiep-itc21-${slugify(nameInput.value) || 'gala'}.png`;
+                    link.href = URL.createObjectURL(blob);
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+                }, 'image/png');
+            } catch (err) {
+                downloadBtn.disabled = false;
+                alert('Trình duyệt chặn tạo ảnh. Hãy giữ file assets.js cùng thư mục với trang này.');
+            }
+        });
+
+        // ---- Khởi tạo: chờ font + khung rồi mới vẽ ----
+        function loadFont() {
+            const src = asset('font', null, 'UTM%20Alexander.ttf');
+            const face = new FontFace('UTM Alexander', `url("${src}")`);
+            document.fonts.add(face);
+            return face.load().catch(() => {});
+        }
+
+        const frameReady = new Promise(r => { frameImg.onload = r; frameImg.onerror = r; });
+        frameImg.src = asset('frame', null, 'frame.png');
+        Promise.all([frameReady, loadFont()]).then(render);
+    </script>
+</body>
+</html>
