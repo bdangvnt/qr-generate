@@ -247,7 +247,7 @@
 
             <div class="field">
                 <label for="fullname">Họ và tên</label>
-                <input type="text" id="fullname" maxlength="40" placeholder="Nhập họ và tên">
+                <input type="text" id="fullname" maxlength="40" placeholder="Nhập họ và tên" autocapitalize="words" autocomplete="name">
             </div>
 
             <div class="field">
@@ -393,7 +393,21 @@
         }
 
         // ---- Sự kiện form ----
-        nameInput.addEventListener('input', render);
+        // Tự viết hoa chữ cái đầu mỗi từ: "trần bá đặng" -> "Trần Bá Đặng"
+        function capitalizeName() {
+            const v = nameInput.value;
+            const fixed = v.replace(/(^|\s)(\p{Ll})/gu, (m, sp, ch) => sp + ch.toUpperCase());
+            if (fixed === v) return;
+            const { selectionStart: a, selectionEnd: b } = nameInput;
+            nameInput.value = fixed;           // độ dài không đổi nên giữ nguyên vị trí con trỏ
+            nameInput.setSelectionRange(a, b);
+        }
+        // Không sửa giữa lúc bộ gõ đang ghép chữ (Telex/VNI trên mobile), sửa khi ghép xong
+        nameInput.addEventListener('input', e => {
+            if (!e.isComposing) capitalizeName();
+            render();
+        });
+        nameInput.addEventListener('compositionend', () => { capitalizeName(); render(); });
 
         deptSelect.addEventListener('change', async () => {
             const key = deptSelect.value;
